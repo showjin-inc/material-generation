@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>笑人 資料生成ツール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans JP',sans-serif;background:#F8FAFC;color:#1E293B;min-height:100vh}
+#app{max-width:1000px;margin:0 auto;padding:20px}
+.topbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #E2E8F0;background:white;border-radius:12px 12px 0 0;flex-wrap:wrap}
+.step-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;background:white;border:1px solid #CBD5E1;color:#64748B;flex-shrink:0}
+.step-dot.active{background:#1B8C6E;border-color:#1B8C6E;color:white}
+.step-dot.done{background:#D1FAE5;border-color:#1B8C6E;color:#065F46}
+.step-lbl{font-size:12px;color:#64748B}
+.step-lbl.active{color:#1E293B;font-weight:500}
+.step-sep{width:24px;height:1px;background:#E2E8F0}
+.brand-badge{font-size:11px;font-weight:500;padding:4px 12px;border-radius:99px;background:#F1F5F9;color:#64748B;margin-left:auto}
+.card{background:white;border-radius:0 0 12px 12px;border:1px solid #E2E8F0;border-top:none}
+.pane{padding:20px}
+.flabel{font-size:11px;font-weight:500;color:#64748B;margin-bottom:8px;display:block;letter-spacing:.05em;text-transform:uppercase}
+.brand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.brand-card{padding:14px 10px;border-radius:10px;border:1px solid #E2E8F0;cursor:pointer;text-align:center;transition:all .15s;background:white}
+.brand-card:hover{border-color:#CBD5E1;background:#F8FAFC}
+.brand-card.sel{border-width:2px}
+.brand-mark{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;color:white;margin:0 auto 8px;overflow:hidden}
+.brand-mark img{width:100%;height:100%;object-fit:cover}
+.bname{font-size:13px;font-weight:500}
+.bjp{font-size:11px;color:#64748B;margin-top:2px}
+.type-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px}
+.type-card{padding:12px;border-radius:10px;border:1px solid #E2E8F0;cursor:pointer;transition:all .15s;background:white}
+.type-card:hover{background:#F8FAFC}
+.type-card.sel{border-width:2px}
+.tname{font-size:13px;font-weight:500}
+.tdesc{font-size:11px;color:#64748B;margin-top:3px}
+textarea{width:100%;min-height:100px;font-size:13px;line-height:1.6;padding:10px;border-radius:10px;border:1px solid #E2E8F0;background:white;color:#1E293B;resize:vertical;font-family:'Noto Sans JP',sans-serif}
+textarea:focus{outline:none;border-color:#1B8C6E}
+.btn-p{padding:10px 20px;border-radius:10px;border:none;font-size:13px;font-weight:500;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:opacity .15s;color:white}
+.btn-p:hover{opacity:.85}
+.btn-s{padding:9px 16px;border-radius:10px;border:1px solid #E2E8F0;font-size:13px;font-weight:500;cursor:pointer;background:white;color:#1E293B;font-family:'Noto Sans JP',sans-serif}
+.btn-s:hover{background:#F8FAFC}
+.btn-icon{padding:6px 10px;border-radius:8px;border:1px solid #E2E8F0;font-size:14px;cursor:pointer;background:white;color:#1E293B;line-height:1}
+.btn-icon:hover{background:#F8FAFC}
+.btn-icon:disabled{opacity:.3;cursor:not-allowed}
+.generating{text-align:center;padding:60px 20px;background:white;border-radius:0 0 12px 12px;border:1px solid #E2E8F0;border-top:none}
+.gen-spinner{width:32px;height:32px;border:2px solid #E2E8F0;border-top-color:#1B8C6E;border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.editor-wrap{display:grid;grid-template-columns:210px 1fr;min-height:560px}
+.sec-panel{border-right:1px solid #E2E8F0;display:flex;flex-direction:column;background:#F8FAFC;border-radius:0 0 0 12px;overflow:hidden}
+.sec-panel-head{padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:11px;font-weight:500;color:#64748B;background:white}
+.sec-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.sec-item{border-radius:8px;border:1px solid #E2E8F0;background:white;cursor:pointer;overflow:hidden;transition:border .15s}
+.sec-item.active{border-width:2px}
+.sec-item-body{padding:8px 10px;display:flex;align-items:center;gap:8px}
+.sec-type-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sec-item-title{font-size:12px;font-weight:500;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#1E293B}
+.sec-item-num{font-size:10px;color:#94A3B8}
+.sec-item-controls{display:flex;border-top:1px solid #F1F5F9}
+.sec-item-controls button{flex:1;padding:4px;font-size:11px;border:none;background:transparent;cursor:pointer;color:#94A3B8}
+.sec-item-controls button:hover{background:#F8FAFC;color:#64748B}
+.sec-item-controls button:disabled{opacity:.25;cursor:not-allowed}
+.add-sec-area{padding:10px;border-top:1px solid #E2E8F0;background:white}
+.add-sec-area select{width:100%;font-size:12px;padding:6px 8px;border-radius:8px;border:1px solid #E2E8F0;background:white;color:#1E293B;margin-bottom:6px;font-family:'Noto Sans JP',sans-serif}
+.doc-editor{display:flex;flex-direction:column;overflow:hidden}
+.doc-toolbar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid #E2E8F0;background:white;flex-wrap:wrap}
+.layout-btns{display:flex;gap:4px;margin-left:auto}
+.layout-btn{padding:5px 9px;font-size:12px;border-radius:8px;border:1px solid #E2E8F0;background:white;cursor:pointer;color:#64748B;transition:all .15s}
+.layout-btn.active{background:#F1F5F9;color:#1E293B;border-color:#CBD5E1}
+.layout-btn:disabled{opacity:.3;cursor:not-allowed}
+.doc-preview{flex:1;overflow-y:auto;padding:20px;background:#F1F5F9}
+.sec-card{background:white;border-radius:12px;border:1px solid #E2E8F0;overflow:hidden;margin-bottom:14px;cursor:pointer;transition:border .15s}
+.sec-card.editing{border-width:2px}
+.sec-card-inner{padding:30px 36px}
+.edit-hint{font-size:11px;color:#94A3B8;padding:8px 14px;border-top:1px solid #F1F5F9;display:flex;align-items:center;gap:4px;background:white}
+.action-bar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #E2E8F0;background:white;border-radius:0 0 12px 0;justify-content:flex-end;align-items:center}
+[contenteditable]{outline:none;cursor:text;border-radius:3px;transition:background .15s}
+[contenteditable]:hover{background:rgba(27,140,110,.06)}
+[contenteditable]:focus{background:rgba(27,140,110,.11)}
+.toast{font-size:12px;font-weight:500;padding:7px 14px;border-radius:8px;background:#D1FAE5;color:#065F46;opacity:0;transition:opacity .3s;margin-right:8px}
+.toast.show{opacity:1}
+.logo-section{background:#F8FAFC;border-radius:10px;border:1px solid #E2E8F0;padding:14px;margin-bottom:20px}
+.logo-toggle{font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;color:#1E293B;list-style:none}
+.logo-toggle::marker{display:none}
+.logo-body{padding-top:12px}
+.logo-row{display:grid;grid-template-columns:36px 88px 1fr 56px;gap:8px;align-items:center;margin-bottom:8px}
+.logo-preview-sm{width:36px;height:36px;border-radius:8px;overflow:hidden;border:1px solid #E2E8F0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;background:white}
+.logo-preview-sm img{width:100%;height:100%;object-fit:cover}
+input.url-input{width:100%;font-size:12px;padding:6px 9px;border-radius:8px;border:1px solid #E2E8F0;background:white;color:#1E293B;font-family:'Noto Sans JP',sans-serif}
+input.url-input:focus{outline:none;border-color:#1B8C6E}
+.logo-save-btn{padding:6px 10px;font-size:11px;border-radius:8px;border:1px solid #E2E8F0;background:white;cursor:pointer;white-space:nowrap;font-family:'Noto Sans JP',sans-serif}
+.logo-save-btn:hover{background:#F8FAFC}
+.saved-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#1B8C6E;margin-left:4px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:6px"><div class="step-dot active" id="dot1">1</div><span class="step-lbl active" id="sl1">設定</span></div>
+    <div class="step-sep"></div>
+    <div style="display:flex;align-items:center;gap:6px"><div class="step-dot" id="dot2">2</div><span class="step-lbl" id="sl2">生成</span></div>
+    <div class="step-sep"></div>
+    <div style="display:flex;align-items:center;gap:6px"><div class="step-dot" id="dot3">3</div><span class="step-lbl" id="sl3">編集・出力</span></div>
+    <span class="brand-badge" id="brand-badge">ブランド未選択</span>
+  </div>
+
+  <div class="card">
+    <!-- STEP 1 -->
+    <div id="step1" class="pane">
+      <details>
+        <summary class="logo-toggle" style="margin-bottom:0">
+          <i class="ti ti-photo"></i> ロゴ画像URL設定
+          <span id="logo-saved-count" style="font-size:11px;color:#94A3B8;margin-left:4px;font-weight:400"></span>
+        </summary>
+        <div class="logo-body" id="logo-rows"></div>
+      </details>
+      <div style="margin:20px 0 0"></div>
+
+      <span class="flabel">ブランドを選択</span>
+      <div class="brand-grid">
+        <div class="brand-card" id="bc-copain" onclick="selBrand('copain')">
+          <div class="brand-mark" id="bm-copain" style="background:#1B8C6E">C</div>
+          <div class="bname">Copain</div><div class="bjp">コパン</div>
+        </div>
+        <div class="brand-card" id="bc-hanawaku" onclick="selBrand('hanawaku')">
+          <div class="brand-mark" id="bm-hanawaku" style="background:#7C3AED">ワ</div>
+          <div class="bname">花ワク</div><div class="bjp">Hanawaku</div>
+        </div>
+        <div class="brand-card" id="bc-hanajob" onclick="selBrand('hanajob')">
+          <div class="brand-mark" id="bm-hanajob" style="background:#DC2626">花</div>
+          <div class="bname">花JOB</div><div class="bjp">HanaJOB</div>
+        </div>
+      </div>
+
+      <span class="flabel">資料タイプを選択</span>
+      <div class="type-grid">
+        <div class="type-card" id="tc-proposal" onclick="selType('proposal','提案書')"><div class="tname"><i class="ti ti-file-description"></i> 提案書</div><div class="tdesc">課題→提案→効果の構成</div></div>
+        <div class="type-card" id="tc-explain" onclick="selType('explain','説明資料')"><div class="tname"><i class="ti ti-presentation"></i> 説明資料</div><div class="tdesc">サービス・機能の概要説明</div></div>
+        <div class="type-card" id="tc-report" onclick="selType('report','社内報告')"><div class="tname"><i class="ti ti-chart-bar"></i> 社内報告</div><div class="tdesc">進捗・結果の社内共有</div></div>
+        <div class="type-card" id="tc-intro" onclick="selType('intro','会社・サービス紹介')"><div class="tname"><i class="ti ti-building"></i> 会社・サービス紹介</div><div class="tdesc">ブランド・サービス紹介</div></div>
+      </div>
+
+      <span class="flabel">壁打ちの要約を貼り付け</span>
+      <textarea id="content-input" placeholder="【ブランド】Copain&#10;【資料タイプ】提案書&#10;【ターゲット】都内中規模花店&#10;【課題】繁忙期の急な欠員、採用コスト増加&#10;【提案】スポットマッチングで最短当日対応&#10;【訴求ポイント】登録3,000名、花業界特化&#10;【スライド構成】表紙→課題→解決策→実績→締め&#10;【キーメッセージ】今日の欠員を、今日解決する&#10;【トーン】信頼感・スピード感"></textarea>
+
+      <div style="margin-top:14px;display:flex;justify-content:flex-end">
+        <button class="btn-p" id="gen-btn" onclick="startGenerate()" style="background:#1B8C6E">資料を生成する <i class="ti ti-arrow-right"></i></button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="step2" style="display:none" class="generating">
+      <div class="gen-spinner"></div>
+      <div style="font-size:14px;font-weight:500;color:#1E293B" id="gen-msg">ガイドラインに沿って資料を生成中...</div>
+      <div style="font-size:12px;color:#64748B;margin-top:6px">ブランドカラーとレイアウトを適用しています</div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="step3" style="display:none">
+      <div class="editor-wrap">
+        <div class="sec-panel">
+          <div class="sec-panel-head">セクション一覧</div>
+          <div class="sec-list" id="sec-list"></div>
+          <div class="add-sec-area">
+            <select id="add-sec-type">
+              <option value="cover">表紙</option>
+              <option value="single">1カラム</option>
+              <option value="split" selected>左右分割</option>
+              <option value="three">3カラム</option>
+              <option value="closing">締め</option>
+            </select>
+            <button class="btn-s" style="width:100%;font-size:12px;padding:7px" onclick="addSection()"><i class="ti ti-plus"></i> セクションを追加</button>
+          </div>
+        </div>
+        <div class="doc-editor">
+          <div class="doc-toolbar">
+            <span style="font-size:12px;color:#64748B" id="cur-sec-label">セクションを選択</span>
+            <div class="layout-btns" id="layout-btns">
+              <button class="layout-btn" onclick="changeLayout('single')" id="lb-single" title="1カラム"><i class="ti ti-layout-list"></i> 1列</button>
+              <button class="layout-btn" onclick="changeLayout('split')" id="lb-split" title="左右分割"><i class="ti ti-layout-columns"></i> 2列</button>
+              <button class="layout-btn" onclick="changeLayout('three')" id="lb-three" title="3カラム"><i class="ti ti-layout-grid"></i> 3列</button>
+            </div>
+            <button class="btn-icon" onclick="duplicateSection()" title="複製"><i class="ti ti-copy"></i></button>
+            <button class="btn-icon" onclick="deleteSection()" id="btn-del" title="削除"><i class="ti ti-trash"></i></button>
+          </div>
+          <div class="doc-preview" id="doc-preview"></div>
+          <div class="edit-hint"><i class="ti ti-edit" style="font-size:12px"></i> テキストをクリックして直接編集。レイアウトボタンで構成を切り替えできます</div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <span class="toast" id="toast"></span>
+        <button class="btn-s" onclick="goStep1()"><i class="ti ti-arrow-left"></i> 設定に戻る</button>
+        <button class="btn-s" onclick="exportHTML()"><i class="ti ti-download"></i> HTML出力</button>
+        <button class="btn-p" id="ai-btn" style="background:#1B8C6E" onclick="openAI()">AIに修正依頼</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BRANDS={
+  copain:{name:"Copain",jp:"コパン",primary:"#1B8C6E",dark:"#0F5B47",light:"#D1FAE5",accent:"#D97706",accentLight:"#FEF3C7",mark:"C"},
+  hanawaku:{name:"花ワク",jp:"Hanawaku",primary:"#7C3AED",dark:"#5B21B6",light:"#EDE9FE",accent:"#F472B6",accentLight:"#FCE7F3",mark:"ワ"},
+  hanajob:{name:"花JOB",jp:"HanaJOB",primary:"#DC2626",dark:"#991B1B",light:"#FEE2E2",accent:"#F59E0B",accentLight:"#FEF3C7",mark:"花"}
+};
+const LOGO_KEY="shojin_logos_v2";
+let logos={copain:"",hanawaku:"",hanajob:""};
+let curBrand=null,curType=null,curTypeLabel="",sections=[],curSec=0;
+
+function loadLogos(){try{const s=localStorage.getItem(LOGO_KEY);if(s)logos=JSON.parse(s);}catch(e){}}
+function saveLogos(){try{localStorage.setItem(LOGO_KEY,JSON.stringify(logos));}catch(e){}}
+
+function buildLogoRows(){
+  const el=document.getElementById("logo-rows");
+  let count=0;
+  el.innerHTML=Object.entries(BRANDS).map(([k,bd])=>{
+    const url=logos[k]||"";if(url)count++;
+    const prev=url?`<div class="logo-preview-sm"><img src="${url}" onerror="this.parentNode.innerHTML='?'" alt="${bd.name}"></div>`
+      :`<div class="logo-preview-sm" style="background:${bd.light};color:${bd.dark}">${bd.mark}</div>`;
+    return`<div class="logo-row">${prev}
+      <span style="font-size:12px;font-weight:500">${bd.name}${url?'<span class="saved-dot"></span>':''}</span>
+      <input type="text" class="url-input" id="li-${k}" value="${url}" placeholder="画像URL（https://...）" oninput="previewLogo('${k}')">
+      <button class="logo-save-btn" onclick="saveLogo('${k}')"><i class="ti ti-check"></i> 保存</button>
+    </div>`;
+  }).join("");
+  const b=document.getElementById("logo-saved-count");
+  if(b)b.textContent=count>0?`${count}件設定済`:"未設定";
+}
+
+function previewLogo(k){updateMark(k,document.getElementById("li-"+k).value.trim());}
+function saveLogo(k){
+  const url=document.getElementById("li-"+k).value.trim();
+  logos[k]=url;saveLogos();buildLogoRows();updateMark(k,url);
+  showToast(BRANDS[k].name+"のロゴを保存しました");
+}
+function updateMark(k,url){
+  const el=document.getElementById("bm-"+k);if(!el)return;
+  el.innerHTML=url?`<img src="${url}" onerror="this.parentNode.innerHTML='${BRANDS[k].mark}'" alt="${BRANDS[k].name}" style="width:100%;height:100%;object-fit:cover">`
+    :BRANDS[k].mark;
+}
+
+function selBrand(b){
+  curBrand=b;const bd=BRANDS[b];
+  document.querySelectorAll(".brand-card").forEach(c=>{c.classList.remove("sel");c.style.borderColor="";});
+  const el=document.getElementById("bc-"+b);el.classList.add("sel");el.style.borderColor=bd.primary;
+  document.getElementById("brand-badge").textContent=bd.name;
+  document.getElementById("brand-badge").style.background=bd.light;
+  document.getElementById("brand-badge").style.color=bd.dark;
+  document.getElementById("gen-btn").style.background=bd.primary;
+  const ab=document.getElementById("ai-btn");if(ab)ab.style.background=bd.primary;
+}
+function selType(id,label){
+  curType=id;curTypeLabel=label;
+  document.querySelectorAll(".type-card").forEach(c=>{c.classList.remove("sel");c.style.borderColor="";});
+  const el=document.getElementById("tc-"+id);el.classList.add("sel");
+  if(curBrand)el.style.borderColor=BRANDS[curBrand].primary;
+}
+
+function startGenerate(){
+  if(!curBrand){alert("ブランドを選択してください");return;}
+  if(!curType){alert("資料タイプを選択してください");return;}
+  document.getElementById("step1").style.display="none";
+  document.getElementById("step2").style.display="block";
+  setStepUI(2);
+  const msgs=["ガイドラインに沿って資料を生成中...","セクション構成を組み立てています...","ブランドカラーを適用しています...","テキストを配置しています..."];
+  let mi=0;const iv=setInterval(()=>{mi=(mi+1)%msgs.length;document.getElementById("gen-msg").textContent=msgs[mi];},700);
+  setTimeout(()=>{clearInterval(iv);buildSections(document.getElementById("content-input").value.trim());document.getElementById("step2").style.display="none";document.getElementById("step3").style.display="block";setStepUI(3);renderAll();},1800);
+}
+
+function ex(lines,p){const l=lines.find(x=>x.includes(p));return l?l.replace(/^[・\【\-\*\s]*[^\】：:]*[\】：:]/,"").trim():"";}
+
+function buildSections(content){
+  const lines=content.split("\n").filter(l=>l.trim());
+  const bd=BRANDS[curBrand];
+  const svcName=ex(lines,"サービス名")||ex(lines,"ブランド")||bd.name;
+  const target=ex(lines,"ターゲット")||"";
+  const issue=ex(lines,"課題")||"";
+  const proposal=ex(lines,"提案")||"";
+  const point=ex(lines,"訴求ポイント")||"";
+  const msg=ex(lines,"キーメッセージ")||"";
+  if(curType==="proposal"){
+    sections=[
+      {type:"cover",label:"表紙",title:svcName,sub:curTypeLabel,caption:target||"ご提案資料"},
+      {type:"single",label:"課題",title:"現状の課題",body:"",points:issue?issue.split(/[、,，]/).map(s=>s.trim()).filter(Boolean):["花業界のスタッフ不足が深刻化","繁忙期の急な欠員に対応できない","採用コストが年々増加している"]},
+      {type:"split",label:"課題/解決策",leftTitle:"課題",leftBody:issue||"スタッフ確保の難しさ",rightTitle:"解決策",rightBody:proposal||"スポットマッチングで即日対応",accent:true},
+      {type:"three",label:"訴求ポイント",title:"選ばれる理由",cols:point?point.split(/[、,，]/).map(s=>({title:s.trim(),body:""})).slice(0,3):[{title:"3,000名登録",body:"花業界特化スタッフが即対応"},{title:"最短当日",body:"急な欠員もすぐ解決"},{title:"花業界特化",body:"即戦力スタッフをご紹介"}]},
+      {type:"closing",label:"締め",title:msg||"まずはお気軽にご相談ください",sub:bd.name+" — "+bd.jp,caption:"資料・お問い合わせはいつでも"}
+    ];
+  } else if(curType==="explain"){
+    sections=[
+      {type:"cover",label:"表紙",title:svcName,sub:"サービス概要",caption:target},
+      {type:"single",label:"サービス概要",title:"サービスについて",body:proposal||"",points:[]},
+      {type:"three",label:"特徴",title:"主な特徴・機能",cols:point?point.split(/[、,，]/).map(s=>({title:s.trim(),body:""})).slice(0,3):[{title:"特徴1",body:"詳細をここに入力"},{title:"特徴2",body:"詳細をここに入力"},{title:"特徴3",body:"詳細をここに入力"}]},
+      {type:"single",label:"利用フロー",title:"ご利用の流れ",body:"",points:["登録・ヒアリング","マッチング実施","稼働開始","アフターフォロー"]},
+      {type:"closing",label:"締め",title:"詳しくはお問い合わせください",sub:bd.name,caption:""}
+    ];
+  } else if(curType==="report"){
+    sections=[
+      {type:"cover",label:"表紙",title:"進捗報告",sub:new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long"}),caption:"社内共有資料"},
+      {type:"single",label:"サマリー",title:"今月のサマリー",body:"",points:lines.slice(0,4).map(l=>l.replace(/^[\【\】・\-\*]/g,"").trim()).filter(Boolean)},
+      {type:"split",label:"課題/対策",leftTitle:"課題・懸念点",leftBody:issue||"引き続き対応中の項目があります",rightTitle:"対応策",rightBody:proposal||"来月の施策をここに記入",accent:false},
+      {type:"closing",label:"締め",title:"次回報告予定",sub:"来月の目標と施策",caption:""}
+    ];
+  } else {
+    sections=[
+      {type:"cover",label:"表紙",title:bd.name,sub:bd.jp+" — 会社・サービス紹介",caption:""},
+      {type:"single",label:"概要",title:"私たちについて",body:proposal||"",points:[]},
+      {type:"three",label:"強み",title:"選ばれる理由",cols:point?point.split(/[、,，]/).map(s=>({title:s.trim(),body:""})).slice(0,3):[{title:"強み1",body:"詳細をここに"},{title:"強み2",body:"詳細をここに"},{title:"強み3",body:"詳細をここに"}]},
+      {type:"closing",label:"締め",title:"お問い合わせ・ご相談",sub:bd.name,caption:""}
+    ];
+  }
+}
+
+function newSection(type){
+  const d={
+    cover:{type:"cover",label:"表紙",title:"タイトル",sub:"サブタイトル",caption:""},
+    single:{type:"single",label:"セクション",title:"見出し",body:"本文をここに入力してください。",points:["箇条書き1","箇条書き2","箇条書き3"]},
+    split:{type:"split",label:"左右分割",leftTitle:"左側見出し",leftBody:"左側の内容",rightTitle:"右側見出し",rightBody:"右側の内容",accent:false},
+    three:{type:"three",label:"3カラム",title:"見出し",cols:[{title:"項目1",body:"説明"},{title:"項目2",body:"説明"},{title:"項目3",body:"説明"}]},
+    closing:{type:"closing",label:"締め",title:"クロージング",sub:"ブランド名",caption:""}
+  };
+  return JSON.parse(JSON.stringify(d[type]||d.single));
+}
+
+function addSection(){syncSection();const type=document.getElementById("add-sec-type").value;sections.splice(curSec+1,0,newSection(type));curSec++;renderAll();}
+function duplicateSection(){syncSection();sections.splice(curSec+1,0,JSON.parse(JSON.stringify(sections[curSec])));curSec++;renderAll();}
+function deleteSection(){if(sections.length<=1){alert("最低1セクション必要です");return;}sections.splice(curSec,1);if(curSec>=sections.length)curSec=sections.length-1;renderAll();}
+function moveSection(dir){syncSection();const to=curSec+dir;if(to<0||to>=sections.length)return;[sections[curSec],sections[to]]=[sections[to],sections[curSec]];curSec=to;renderAll();}
+function changeLayout(type){
+  syncSection();const s=sections[curSec];s.type=type;
+  if(type==="split"&&!s.leftTitle){s.leftTitle=s.title||"左側";s.leftBody=s.body||(s.points||[]).join("\n");s.rightTitle="右側";s.rightBody="";}
+  if(type==="three"&&!s.cols){s.cols=[{title:"項目1",body:s.body||""},{title:"項目2",body:""},{title:"項目3",body:""}];}
+  if(type==="single"&&s.leftTitle){s.title=s.leftTitle;s.body=s.leftBody;}
+  renderAll();
+}
+function jumpToSec(i){syncSection();curSec=i;renderAll();}
+
+function renderAll(){renderSecList();renderPreview();updateLayoutBtns();}
+
+function renderSecList(){
+  const bd=BRANDS[curBrand];
+  document.getElementById("sec-list").innerHTML=sections.map((s,i)=>`
+    <div class="sec-item${i===curSec?" active":""}" onclick="jumpToSec(${i})" style="${i===curSec?"border-color:"+bd.primary:""}">
+      <div class="sec-item-body">
+        <div class="sec-type-dot" style="background:${s.type==="cover"||s.type==="closing"?bd.primary:bd.light};border:1px solid ${bd.primary}"></div>
+        <span class="sec-item-title">${s.title||s.label}</span>
+        <span class="sec-item-num">${i+1}</span>
+      </div>
+      <div class="sec-item-controls">
+        <button onclick="event.stopPropagation();jumpToSec(${i});moveSection(-1)" ${i===0?"disabled":""}>↑</button>
+        <button onclick="event.stopPropagation();jumpToSec(${i});moveSection(1)" ${i===sections.length-1?"disabled":""}>↓</button>
+      </div>
+    </div>`).join("");
+}
+
+function renderPreview(){
+  const bd=BRANDS[curBrand];
+  document.getElementById("doc-preview").innerHTML=sections.map((s,i)=>`
+    <div class="sec-card${i===curSec?" editing":""}" id="sc-${i}" onclick="jumpToSec(${i})" style="${i===curSec?"border-color:"+bd.primary+";border-width:2px":""}">
+      <div class="sec-card-inner">${buildSecHTML(s,bd)}</div>
+    </div>`).join("");
+  document.getElementById("cur-sec-label").textContent=`セクション ${curSec+1}：${sections[curSec].title||sections[curSec].label}`;
+  setTimeout(()=>{const el=document.getElementById("sc-"+curSec);if(el)el.scrollIntoView({behavior:"smooth",block:"nearest"});},50);
+}
+
+function updateLayoutBtns(){
+  const s=sections[curSec];const isCover=s.type==="cover"||s.type==="closing";
+  ["single","split","three"].forEach(t=>{const btn=document.getElementById("lb-"+t);btn.classList.toggle("active",s.type===t);btn.disabled=isCover;});
+}
+
+function buildSecHTML(s,bd){
+  const ce="contenteditable='true'";
+  const logoUrl=logos[curBrand]||"";
+  const logoEl=logoUrl?`<img src="${logoUrl}" onerror="this.style.display='none'" alt="${bd.name}" style="height:26px;object-fit:contain">`:`<span style="font-size:13px;font-weight:500;color:${bd.primary}">${bd.name}</span>`;
+  if(s.type==="cover"){return`<div style="background:${bd.light};border-radius:10px;padding:40px 44px;position:relative"><div style="position:absolute;top:16px;right:20px">${logoEl}</div><div style="width:36px;height:3px;background:${bd.primary};border-radius:2px;margin-bottom:20px"></div><div ${ce} data-f="title" style="font-size:28px;font-weight:500;color:${bd.dark};line-height:1.25;margin-bottom:10px">${s.title}</div><div ${ce} data-f="sub" style="font-size:15px;color:${bd.primary};font-weight:500;margin-bottom:6px">${s.sub}</div><div ${ce} data-f="caption" style="font-size:13px;color:#64748B">${s.caption}</div></div>`;}
+  if(s.type==="single"){const pts=(s.points||[]).filter(p=>p.trim()).map((p,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px"><div style="width:5px;height:5px;border-radius:50%;background:${bd.primary};margin-top:9px;flex-shrink:0"></div><div ${ce} data-f="point${i}" style="font-size:14px;line-height:1.75;color:#1E293B">${p}</div></div>`).join("");return`<div><div style="font-size:10px;font-weight:500;letter-spacing:.1em;color:${bd.primary};margin-bottom:8px;text-transform:uppercase">${s.label||curTypeLabel}</div><div ${ce} data-f="title" style="font-size:20px;font-weight:500;color:#1E293B;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid ${bd.light}">${s.title}</div>${s.body?`<div ${ce} data-f="body" style="font-size:14px;line-height:1.8;color:#334155;margin-bottom:${pts?"14px":"0"}">${s.body}</div>`:""}${pts}</div>`;}
+  if(s.type==="split"){const lBg=s.accent?bd.accentLight:"#F8FAFC";const lBd=s.accent?bd.accent:bd.primary;return`<div><div style="font-size:10px;font-weight:500;letter-spacing:.1em;color:${bd.primary};margin-bottom:14px;text-transform:uppercase">${s.label||curTypeLabel}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div style="background:${lBg};border-radius:10px;padding:20px;border-top:3px solid ${lBd}"><div ${ce} data-f="leftTitle" style="font-size:14px;font-weight:500;color:${s.accent?bd.accent:bd.dark};margin-bottom:10px">${s.leftTitle}</div><div ${ce} data-f="leftBody" style="font-size:13px;line-height:1.75;color:#334155">${s.leftBody}</div></div><div style="background:${bd.light};border-radius:10px;padding:20px;border-top:3px solid ${bd.primary}"><div ${ce} data-f="rightTitle" style="font-size:14px;font-weight:500;color:${bd.dark};margin-bottom:10px">${s.rightTitle}</div><div ${ce} data-f="rightBody" style="font-size:13px;line-height:1.75;color:#334155">${s.rightBody}</div></div></div></div>`;}
+  if(s.type==="three"){const cols=(s.cols||[]).slice(0,3).map((c,i)=>`<div style="background:${bd.light};border-radius:10px;padding:18px;border-top:3px solid ${bd.primary}"><div ${ce} data-f="col${i}t" style="font-size:14px;font-weight:500;color:${bd.dark};margin-bottom:8px">${c.title}</div><div ${ce} data-f="col${i}b" style="font-size:13px;line-height:1.75;color:#334155">${c.body}</div></div>`).join("");return`<div><div style="font-size:10px;font-weight:500;letter-spacing:.1em;color:${bd.primary};margin-bottom:8px;text-transform:uppercase">${s.label||curTypeLabel}</div><div ${ce} data-f="title" style="font-size:20px;font-weight:500;color:#1E293B;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid ${bd.light}">${s.title}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">${cols}</div></div>`;}
+  if(s.type==="closing"){return`<div style="background:#1E293B;border-radius:10px;padding:40px 44px;text-align:center;position:relative"><div style="position:absolute;top:16px;right:20px">${logoUrl?`<img src="${logoUrl}" onerror="this.style.display='none'" alt="${bd.name}" style="height:22px;object-fit:contain;opacity:.6">`:`<span style="font-size:12px;color:${bd.primary};opacity:.7">${bd.name}</span>`}</div><div style="width:36px;height:2px;background:${bd.primary};border-radius:2px;margin:0 auto 20px"></div><div ${ce} data-f="title" style="font-size:22px;font-weight:500;color:white;margin-bottom:10px">${s.title}</div><div ${ce} data-f="sub" style="font-size:14px;color:${bd.primary};margin-bottom:6px">${s.sub}</div><div ${ce} data-f="caption" style="font-size:12px;color:#94A3B8">${s.caption}</div></div>`;}
+  return`<div style="padding:20px;color:#94A3B8">セクション</div>`;
+}
+
+function syncSection(){
+  const s=sections[curSec];const card=document.getElementById("sc-"+curSec);if(!card)return;
+  card.querySelectorAll("[contenteditable][data-f]").forEach(el=>{
+    const f=el.dataset.f;const v=el.innerHTML.replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g,"").trim();
+    if(f.startsWith("point")){const i=parseInt(f.replace("point",""));if(!s.points)s.points=[];while(s.points.length<=i)s.points.push("");s.points[i]=v;}
+    else if(f.startsWith("col")&&f.endsWith("t")){const i=parseInt(f.replace("col","").replace("t",""));if(!s.cols)s.cols=[];if(!s.cols[i])s.cols[i]={title:"",body:""};s.cols[i].title=v;}
+    else if(f.startsWith("col")&&f.endsWith("b")){const i=parseInt(f.replace("col","").replace("b",""));if(!s.cols)s.cols=[];if(!s.cols[i])s.cols[i]={title:"",body:""};s.cols[i].body=v;}
+    else{s[f]=v;}
+  });
+}
+
+function setStepUI(n){
+  [1,2,3].forEach(i=>{
+    const d=document.getElementById("dot"+i);const l=document.getElementById("sl"+i);
+    if(i<n){d.className="step-dot done";d.textContent="✓";}
+    else if(i===n){d.className="step-dot active";d.textContent=i;}
+    else{d.className="step-dot";d.textContent=i;}
+    if(l)l.className="step-lbl"+(i===n?" active":"");
+  });
+}
+function goStep1(){syncSection();document.getElementById("step3").style.display="none";document.getElementById("step1").style.display="block";setStepUI(1);}
+
+function openAI(){
+  syncSection();const s=sections[curSec];const bd=BRANDS[curBrand];
+  window.open(`https://claude.ai/new?q=${encodeURIComponent("資料「"+curTypeLabel+"」のセクション「"+s.title+"」を改善したいです。ブランド："+bd.name+"、レイアウト："+s.type+"。内容："+JSON.stringify(s))}`, "_blank");
+}
+
+function exportHTML(){
+  syncSection();const bd=BRANDS[curBrand];
+  const body=sections.map(s=>`<section class="doc-section">${buildSecHTML(s,bd).replace(/contenteditable='true'\s*/g,"")}</section>`).join("\n");
+  const html=`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${bd.name} — ${curTypeLabel}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;color:#1E293B;padding:40px 20px}.doc-section{max-width:800px;margin:0 auto 28px;background:white;border-radius:14px;padding:36px 44px;border:1px solid #E2E8F0}</style></head><body>${body}</body></html>`;
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`${curBrand}-${curType}.html`;a.click();
+  showToast("HTMLを出力しました");
+}
+
+function showToast(msg){const t=document.getElementById("toast");if(!t)return;t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500);}
+
+loadLogos();buildLogoRows();Object.keys(BRANDS).forEach(k=>{if(logos[k])updateMark(k,logos[k]);});
+</script>
+</body>
+</html>
