@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>笑人 HTMLエディタ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans JP',sans-serif;background:#F8FAFC;color:#1E293B;min-height:100vh;display:flex;flex-direction:column}
+#app{max-width:1000px;margin:0 auto;padding:20px;width:100%;flex:1;display:flex;flex-direction:column}
+.toolbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #E2E8F0;background:white;border-radius:12px 12px 0 0;flex-wrap:wrap;flex-shrink:0}
+.toolbar-title{font-size:13px;font-weight:500;color:#1E293B;display:flex;align-items:center;gap:6px}
+.btn-s{padding:8px 14px;border-radius:8px;border:1px solid #E2E8F0;font-size:12px;font-weight:500;cursor:pointer;background:white;color:#1E293B;font-family:'Noto Sans JP',sans-serif;display:flex;align-items:center;gap:5px;transition:background .15s}
+.btn-s:hover{background:#F8FAFC}
+.btn-p{padding:8px 16px;border-radius:8px;border:none;font-size:12px;font-weight:500;cursor:pointer;color:white;font-family:'Noto Sans JP',sans-serif;display:flex;align-items:center;gap:5px;transition:opacity .15s}
+.btn-p:hover{opacity:.85}
+.status-badge{font-size:11px;padding:3px 10px;border-radius:99px;font-weight:500;background:#F1F5F9;color:#64748B}
+.card{background:white;border-radius:0 0 12px 12px;border:1px solid #E2E8F0;border-top:none;flex:1;display:flex;flex-direction:column}
+.upload-area{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;flex:1}
+.upload-box{border:2px dashed #CBD5E1;border-radius:12px;padding:48px 40px;cursor:pointer;transition:all .2s;max-width:420px;width:100%}
+.upload-box:hover,.upload-box.dragover{border-color:#1B8C6E;background:rgba(27,140,110,.04)}
+.upload-icon{font-size:44px;color:#94A3B8;margin-bottom:16px}
+.upload-title{font-size:16px;font-weight:500;color:#1E293B;margin-bottom:8px}
+.upload-desc{font-size:13px;color:#64748B;line-height:1.7}
+.upload-hint{font-size:12px;color:#94A3B8;margin-top:20px;display:flex;align-items:center;gap:5px}
+#file-input{display:none}
+.preview-wrap{overflow-y:scroll;overflow-x:hidden;padding:24px;background:#F1F5F9;flex:1;min-height:480px;-webkit-overflow-scrolling:touch}
+.hint-bar{padding:8px 16px;border-top:1px solid #F1F5F9;font-size:11px;color:#94A3B8;display:flex;align-items:center;gap:5px;background:white;flex-shrink:0}
+.action-bar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #E2E8F0;background:white;border-radius:0 0 12px 12px;justify-content:space-between;align-items:center;flex-shrink:0}
+.file-info{font-size:12px;color:#64748B;display:flex;align-items:center;gap:6px;max-width:300px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.toast{font-size:12px;font-weight:500;padding:6px 12px;border-radius:8px;background:#D1FAE5;color:#065F46;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+[contenteditable]{outline:none;cursor:text;border-radius:3px;transition:background .15s}
+[contenteditable]:hover{background:rgba(27,140,110,.08)!important}
+[contenteditable]:focus{background:rgba(27,140,110,.13)!important;outline:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="toolbar">
+    <span class="toolbar-title"><i class="ti ti-edit"></i> HTMLエディタ</span>
+    <div style="flex:1"></div>
+    <span class="status-badge" id="status-badge">未読み込み</span>
+    <button class="btn-s" id="upload-btn" onclick="triggerUpload()"><i class="ti ti-upload"></i> <span id="upload-btn-label">HTMLを読み込む</span></button>
+    <input type="file" id="file-input" accept=".html,.htm" onchange="loadFile(event)">
+  </div>
+
+  <div class="card">
+    <div id="upload-area" class="upload-area">
+      <div class="upload-box" id="drop-zone"
+        ondragover="event.preventDefault();this.classList.add('dragover')"
+        ondragleave="this.classList.remove('dragover')"
+        ondrop="handleDrop(event)"
+        onclick="triggerUpload()">
+        <div class="upload-icon"><i class="ti ti-file-code"></i></div>
+        <div class="upload-title">HTMLファイルをアップロード</div>
+        <div class="upload-desc">クリックまたはドラッグ＆ドロップで<br>チャットで生成したHTMLを読み込めます</div>
+      </div>
+      <div class="upload-hint"><i class="ti ti-info-circle"></i> Claude.aiのチャットで生成・ダウンロードしたHTMLファイルに対応しています</div>
+    </div>
+
+    <div id="preview-wrap" class="preview-wrap" style="display:none"></div>
+
+    <div id="hint-bar" class="hint-bar" style="display:none">
+      <i class="ti ti-pencil" style="font-size:12px"></i>
+      テキストをクリックして直接編集できます。構成の変更はClaude.aiのチャットに依頼してください。
+    </div>
+
+    <div id="action-bar" class="action-bar" style="display:none">
+      <div class="file-info" id="file-info"></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="toast" id="toast"></span>
+        <button class="btn-p" onclick="downloadHTML()" style="background:#1B8C6E"><i class="ti ti-download"></i> ダウンロード</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let originalFileName="";
+let loadedDoc=null;
+
+function triggerUpload(){document.getElementById("file-input").click();}
+
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById("drop-zone").classList.remove("dragover");
+  const file=e.dataTransfer.files[0];
+  if(file)processFile(file);
+}
+
+function loadFile(e){
+  const file=e.target.files[0];
+  if(file)processFile(file);
+  e.target.value="";
+}
+
+function processFile(file){
+  if(!file.name.match(/\.html?$/i)){alert("HTMLファイル（.html）を選択してください");return;}
+  originalFileName=file.name.replace(/\.html?$/i,"");
+  const reader=new FileReader();
+  reader.onload=(e)=>renderEditor(e.target.result,file.name);
+  reader.readAsText(file,"UTF-8");
+}
+
+function renderEditor(html,fileName){
+  const parser=new DOMParser();
+  loadedDoc=parser.parseFromString(html,"text/html");
+
+  const wrap=document.getElementById("preview-wrap");
+  wrap.innerHTML="";
+
+  loadedDoc.querySelectorAll("style").forEach(s=>{
+    const el=document.createElement("style");
+    el.textContent=s.textContent;
+    wrap.appendChild(el);
+  });
+
+  const content=document.createElement("div");
+  content.innerHTML=loadedDoc.body.innerHTML;
+  wrap.appendChild(content);
+  makeEditable(content);
+
+  document.getElementById("upload-area").style.display="none";
+  wrap.style.display="block";
+  document.getElementById("hint-bar").style.display="flex";
+  document.getElementById("action-bar").style.display="flex";
+
+  const badge=document.getElementById("status-badge");
+  badge.textContent="編集中";
+  badge.style.background="#D1FAE5";
+  badge.style.color="#065F46";
+
+  document.getElementById("upload-btn-label").textContent="ファイルを変更する";
+  document.getElementById("file-info").innerHTML=`<i class="ti ti-file"></i> ${fileName}`;
+}
+
+function makeEditable(root){
+  const textTags=["P","H1","H2","H3","H4","H5","H6","LI","TD","TH","SPAN","A","STRONG","EM"];
+
+  function applyEditable(el){
+    el.setAttribute("contenteditable","true");
+    el.style.cursor="text";
+  }
+
+  function process(el){
+    if(el.nodeType!==1)return;
+    const tag=el.tagName;
+
+    if(textTags.includes(tag)){
+      const hasBlock=Array.from(el.children).some(c=>["DIV","P","SECTION","UL","OL","TABLE"].includes(c.tagName));
+      if(!hasBlock&&el.textContent.trim()){applyEditable(el);return;}
+    }
+
+    if(tag==="DIV"){
+      const allInline=Array.from(el.childNodes).every(c=>
+        c.nodeType===3||(c.nodeType===1&&["SPAN","STRONG","EM","BR","A","I"].includes(c.tagName))
+      );
+      if(allInline&&el.textContent.trim()&&!el.querySelector("div,p,section,ul,ol")){
+        applyEditable(el);return;
+      }
+    }
+
+    Array.from(el.children).forEach(child=>process(child));
+  }
+
+  process(root);
+}
+
+function downloadHTML(){
+  const wrap=document.getElementById("preview-wrap");
+  const content=wrap.querySelector("div:last-of-type");
+  if(!content){showToast("ファイルが読み込まれていません");return;}
+
+  const clone=content.cloneNode(true);
+  clone.querySelectorAll("[contenteditable]").forEach(el=>{
+    el.removeAttribute("contenteditable");
+    el.style.cursor="";
+  });
+
+  const headContent=loadedDoc?loadedDoc.head.innerHTML:"";
+  const html=`<!DOCTYPE html>\n<html lang="ja">\n<head>\n${headContent}\n</head>\n<body>\n${clone.innerHTML}\n</body>\n</html>`;
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=(originalFileName||"edited")+"_edited.html";
+  a.click();
+  showToast("ダウンロードしました");
+}
+
+function showToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2500);
+}
+</script>
+</body>
+</html>
